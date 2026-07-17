@@ -2024,8 +2024,24 @@ renderNewTags(); renderMarket(); renderPhotos(); renderParks(); renderFriends();
 renderNotifs(); renderNotifFull(); updateBell(); renderHomeFriends();
 $$('.reveal').forEach(el=>requestAnimationFrame(()=>el.classList.add('in')));
 loadWeather(); loadAlerts(); loadSky(); loadParkAlerts(); loadWildfires(); loadFloods(); initSupabase();
-setInterval(loadWeather,600000); setInterval(loadAlerts,900000); setInterval(loadSky,3600000); setInterval(loadParkAlerts,1800000);
+/* NPS park alerts carry fire restrictions / evacuation-type notices, so they
+   refresh on the same fast cadence as the fire and flood feeds (5 min), not the
+   old 30 min. */
+setInterval(loadWeather,600000); setInterval(loadAlerts,900000); setInterval(loadSky,3600000); setInterval(loadParkAlerts,300000);
 setInterval(loadWildfires,300000); setInterval(loadFloods,180000); setInterval(refreshFeedStamps,30000);
+
+/* Refresh-on-focus: background/asleep tabs have their timers throttled, so the
+   data could be stale by the time someone looks. The moment the tab becomes
+   visible again, re-fetch every safety feed — fresh exactly when it's read.
+   Debounced to once per 20s so flicking between tabs can't hammer the APIs. */
+let lastVisRefresh = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const now = Date.now();
+  if (now - lastVisRefresh < 20000) return;
+  lastVisRefresh = now;
+  loadAlerts(); loadParkAlerts(); loadWildfires(); loadFloods(); loadWeather(); loadSky();
+});
 </script>
 </body>
 </html>
